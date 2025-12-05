@@ -1,0 +1,34 @@
+#nullable enable
+using CardMatch.Core.Enums;
+using UnityEngine;
+
+namespace CardMatch.Core.SO
+{
+    [CreateAssetMenu(fileName = "GameConfig", menuName = "CardMatch/Game Config", order = 0)]
+    public class GameConfig : ScriptableObject
+    {
+        [Header("Difficulty Settings")]
+        [SerializeField] private DifficultySettings easySettings;
+        [SerializeField] private DifficultySettings mediumSettings;
+        [SerializeField] private DifficultySettings hardSettings;
+
+        [Header("Animation")]
+        [SerializeField] private float flipDuration = 0.3f;
+        [SerializeField] private float matchDelay = 0.5f;
+
+        [Header("Scoring")]
+        [SerializeField] private int baseMatchScore = 100;
+        [SerializeField] private int comboMultiplier = 50;
+
+        public DifficultySettings GetSettings(Difficulty difficulty)
+        {
+            return difficulty switch
+            {
+                Difficulty.Easy => easySettings,
+                Difficulty.Medium => mediumSettings,
+                Difficulty.Hard => hardSettings,
+                _ => easySettings
+            };
+        }
+    }
+}
