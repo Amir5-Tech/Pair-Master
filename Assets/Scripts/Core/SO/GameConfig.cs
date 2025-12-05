@@ -20,6 +20,11 @@ namespace CardMatch.Core.SO
         [SerializeField] private int baseMatchScore = 100;
         [SerializeField] private int comboMultiplier = 50;
 
+        public float FlipDuration => flipDuration;
+        public float MatchDelay => matchDelay;
+        public int BaseMatchScore => baseMatchScore;
+        public int ComboMultiplier => comboMultiplier; 
+
         public DifficultySettings GetSettings(Difficulty difficulty)
         {
             return difficulty switch
