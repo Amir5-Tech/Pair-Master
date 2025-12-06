@@ -6,14 +6,12 @@ namespace CardMatch.Views
 {
     public class CardView : MonoBehaviour,ICardView
     {
-        public event Action<ICardView> OnClicked;
+        public event Action<ICardView> OnClicked = delegate { };
 
         [Header("Sprite Faces")]
-        [SerializeField] private SpriteRenderer frontRenderer;
-        [SerializeField] private SpriteRenderer backRenderer;
-
-        [Header("Collider")]
-        [SerializeField] private BoxCollider2D clickCollider;
+        [SerializeField] private SpriteRenderer frontRenderer = null!;
+        [SerializeField] private SpriteRenderer backRenderer = null!;
+        
 
         private bool _isInteractable = true;
         
