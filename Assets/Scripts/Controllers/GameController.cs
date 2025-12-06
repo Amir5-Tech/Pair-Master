@@ -50,6 +50,7 @@ namespace CardMatch.Controllers
             InitializeBoardManager();
             SetupEventListeners();
             SetupButtonListeners();
+            
         }
 
         private void Update()
@@ -115,22 +116,34 @@ namespace CardMatch.Controllers
         private void SetupButtonListeners()
         {
             if (pauseButton != null)
+            {
                 pauseButton.onClick.AddListener(() => _gameManager.PauseGame());
+            }
 
             if (resumeButton != null)
+            {
                 resumeButton.onClick.AddListener(() => _gameManager.ResumeGame());
+            }
 
             if (restartButton != null)
+            {
                 restartButton.onClick.AddListener(() => _gameManager.RestartLevel());
+            }
 
             if (pauseMenuButton != null)
+            {
                 pauseMenuButton.onClick.AddListener(() => _gameManager.ReturnToMenu());
+            }
 
             if (nextLevelButton != null)
+            {
                 nextLevelButton.onClick.AddListener(LoadNextLevel);
+            }
 
             if (victoryMenuButton != null)
+            {
                 victoryMenuButton.onClick.AddListener(() => _gameManager.ReturnToMenu());
+            }
         }
 
         private void RemoveButtonListeners()

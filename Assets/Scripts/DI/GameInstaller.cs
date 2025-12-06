@@ -17,13 +17,13 @@ namespace CardMatch.DI
 
         public override void InstallBindings()
         {
+            //Container.Bind<ISceneTransitionManager>().To<SceneTransitionManager>().AsSingle();
             Container.Bind<GameConfig>().FromInstance(gameConfig).AsSingle();
             Container.Bind<IGameManager>().To<GameManager>().AsSingle().NonLazy();
             Container.Bind<IBoardManager>().To<BoardManager>().AsSingle();
             Container.Bind<ISaveManager>().To<SaveManager>().AsSingle();
             Container.Bind<IScoreManager>().To<ScoreManager>().AsSingle();
             Container.Bind<IProgressionManager>().To<ProgressionManager>().AsSingle().NonLazy();
-            Container.Bind<ISceneTransitionManager>().To<SceneTransitionManager>().AsSingle().NonLazy();
             Container.Bind<IOrientationManager>().To<OrientationManager>().AsSingle().NonLazy();
             Container.Bind<IBoardGenerator>().To<BoardGenerator>().AsSingle();
             Container.Bind<IMatchValidator>().To<MatchValidator>().AsSingle();
