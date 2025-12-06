@@ -2,6 +2,8 @@ namespace CardMatch.Core
 {
     public static class Constants
     {
+        public const string MENU_SCENE = "MenuScene";
+        public const string GAME_SCENE = "GameScene";
         public const string SAVE_KEY_PROGRESS = "PlayerProgress";
       
         public const float FLIP_DURATION = 0.3f;
