@@ -74,15 +74,15 @@ namespace CardMatch.Services
             return card1.Model.IsPairWith(card2.Model);
         }
 
-        private async Task HandleMatch()
+        private async UniTask HandleMatch()
         {
             foreach (var card in _selectedCards)
             {
                 card.SetMatched();
             }
-
             
             _scoreManager?.AddMatchScore(_currentDifficulty);
+            await UniTask.CompletedTask;
         }
 
         private async UniTask HandleMismatch()
