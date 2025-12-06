@@ -8,9 +8,9 @@ namespace CardMatch.Core.SO
     public class GameConfig : ScriptableObject
     {
         [Header("Difficulty Settings")]
-        [SerializeField] private DifficultySettings easySettings;
-        [SerializeField] private DifficultySettings mediumSettings;
-        [SerializeField] private DifficultySettings hardSettings;
+        [SerializeField] private DifficultySettings easySettings = new();
+        [SerializeField] private DifficultySettings mediumSettings = new();
+        [SerializeField] private DifficultySettings hardSettings = new();
 
         [Header("Animation")]
         [SerializeField] private float flipDuration = 0.3f;
