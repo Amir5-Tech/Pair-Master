@@ -17,7 +17,7 @@ namespace CardMatch.Managers
 
         public Difficulty SelectedDifficulty => _selectedDifficulty;
         public int SelectedLevel => _selectedLevel;
-
+        [Inject]
         public void Initialize()
         {
             SceneManager.sceneLoaded += OnSceneLoaded;

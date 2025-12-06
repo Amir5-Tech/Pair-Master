@@ -25,7 +25,7 @@ namespace CardMatch.Managers
         {
             _saveManager = saveManager;
         }
-
+        [Inject]
         public void Initialize()
         {
             LoadProgress();

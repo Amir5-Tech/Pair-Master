@@ -22,7 +22,7 @@ namespace CardMatch.Managers
         {
             UpdateOrientation();
         }
-
+        [Inject]
         public void Tick()
         {
             if (Screen.orientation != _currentOrientation)

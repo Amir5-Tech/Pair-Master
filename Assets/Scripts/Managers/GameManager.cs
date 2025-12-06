@@ -41,7 +41,7 @@ namespace CardMatch.Managers
             _progressionManager = progressionManager;
             _sceneManager = sceneManager;
         }
-
+        [Inject]
         public void Initialize()
         {
             ChangeState(GameState.Idle);

@@ -21,6 +21,8 @@ namespace CardMatch.Models
 
         public Dictionary<Difficulty, DifficultyProgress> ProgressByDifficulty => _progressByDifficulty;
 
+        public int TotalScore => _totalScore;
+
         public int GetCompletedLevels(Difficulty difficulty)
         {
             return _progressByDifficulty[difficulty].completedLevels.Count;
@@ -52,7 +54,7 @@ namespace CardMatch.Models
             }
 
             _totalGamesPlayed++;
-            _totalScore += score;
+            _totalScore = TotalScore + score;
         }
 
         public bool HasFeature(UnlockableFeature feature)
