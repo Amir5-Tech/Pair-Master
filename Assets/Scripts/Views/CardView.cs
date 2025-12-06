@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using CardMatch.Interfaces;
 using UnityEngine;
 
 namespace CardMatch.Views

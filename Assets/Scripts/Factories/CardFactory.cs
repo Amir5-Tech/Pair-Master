@@ -27,7 +27,7 @@ namespace CardMatch.Factories
         public ICardController Create(Card model, Transform parent)
         {
             // Instantiate CardView prefab
-            CardView view = _container.InstantiatePrefabForComponent<CardView>(
+            ICardView view = _container.InstantiatePrefabForComponent<CardView>(
                 _cardPrefab,
                 parent
             );

@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace CardMatch.Views
+namespace CardMatch.Interfaces
 {
     public interface ICardView
     {
