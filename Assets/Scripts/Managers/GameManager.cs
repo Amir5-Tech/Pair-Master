@@ -186,6 +186,7 @@ namespace CardMatch.Managers
         public void EndGame()
         {
             ChangeState(GameState.GameOver);
+            _boardManager.LockBoard();
             OnGameEnded?.Invoke();
         }
 

@@ -292,7 +292,17 @@ namespace CardMatch.Managers
             }
         }
 
-            
+        public void LockBoard()
+        {
+            foreach (var card in _activeCards)
+            {
+                if (card is { IsMatched: false })
+                {
+                    card.Lock();
+                }
+            }
+        }
+
 
         public void Dispose()
         {

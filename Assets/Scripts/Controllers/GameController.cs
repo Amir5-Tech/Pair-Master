@@ -23,6 +23,10 @@ namespace CardMatch.Controllers
         [Header("Victory Buttons")]
         [SerializeField] private Button nextLevelButton;
         [SerializeField] private Button victoryMenuButton;
+        
+        [Header("Game Over Buttons")] 
+        [SerializeField] private Button gameOverRestartButton;
+        [SerializeField] private Button gameOverMenuButton;
 
         private IGameManager _gameManager;
         private IScoreManager _scoreManager;
@@ -83,6 +87,7 @@ namespace CardMatch.Controllers
                 
                     _isTimerActive = false;
                     _gameManager.EndGame();
+                    
                 }
             }
             else
@@ -163,6 +168,17 @@ namespace CardMatch.Controllers
             {
                 victoryMenuButton.onClick.AddListener(() => _gameManager.ReturnToMenu());
             }
+
+            if (gameOverRestartButton != null)
+            {
+                gameOverRestartButton.onClick.AddListener(() => _gameManager.RestartLevel());
+            }
+
+            if (gameOverMenuButton != null)
+            {
+                gameOverMenuButton.onClick.AddListener(() => _gameManager.ReturnToMenu());
+            }
+
         }
 
         private void RemoveButtonListeners()
@@ -170,10 +186,13 @@ namespace CardMatch.Controllers
             if (pauseButton != null) pauseButton.onClick.RemoveAllListeners();
             if (resumeButton != null) resumeButton.onClick.RemoveAllListeners();
             if (restartButton != null) restartButton.onClick.RemoveAllListeners();
-            if (pauseMenuButton != null) pauseMenuButton.onClick.RemoveAllListeners();
             if (nextLevelButton != null) nextLevelButton.onClick.RemoveAllListeners();
+            if (pauseMenuButton != null) pauseMenuButton.onClick.RemoveAllListeners();
             if (victoryMenuButton != null) victoryMenuButton.onClick.RemoveAllListeners();
+            if (gameOverMenuButton != null) gameOverMenuButton.onClick.RemoveAllListeners();
+            if (gameOverRestartButton != null) gameOverRestartButton.onClick.RemoveAllListeners();
         }
+
 
         private void HandleGameStateChanged(GameState state)
         {

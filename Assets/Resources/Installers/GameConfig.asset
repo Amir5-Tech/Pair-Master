@@ -20,21 +20,21 @@ MonoBehaviour:
     rows: 2
     columns: 2
     scoreMultiplier: 1
-    hasTimeLimit: 1
-    timeLimit: 60
+    hasTimeLimit: 0
+    timeLimit: 0
   mediumSettings:
     rows: 3
     columns: 3
-    scoreMultiplier: 1.2
+    scoreMultiplier: 3
     hasTimeLimit: 1
-    timeLimit: 30
+    timeLimit: 10
   hardSettings:
     rows: 5
     columns: 6
-    scoreMultiplier: 1.2
+    scoreMultiplier: 2
     hasTimeLimit: 1
     timeLimit: 60
   flipDuration: 0.3
   matchDelay: 0.5
-  baseMatchScore: 100
-  comboMultiplier: 50
+  baseMatchScore: 10
+  comboMultiplier: 5
