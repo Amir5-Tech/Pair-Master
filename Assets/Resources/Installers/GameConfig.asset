@@ -12,6 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fa2c6ce37525438aa89777a5299c1895, type: 3}
   m_Name: GameConfig
   m_EditorClassIdentifier: 
+  enablePreview: 1
+  previewDelay: 0.3
+  previewDuration: 1
+  previewFlipDuration: 0.4
   easySettings:
     rows: 2
     columns: 2

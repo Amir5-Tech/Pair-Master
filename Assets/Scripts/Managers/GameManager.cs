@@ -1,15 +1,17 @@
 using System;
+using CardMatch.Core;
 using CardMatch.Core.Enums;
 using CardMatch.Interfaces;
 using CardMatch.Models;
 using Interfaces;
+using Unity.Burst.CompilerServices;
 using UnityEngine;
 using Zenject;
 
 
 namespace CardMatch.Managers
 {
-    public class GameManager: IGameManager, IInitializable, IDisposable
+    public class GameManager: IGameManager
     {
         public event Action<GameState> OnGameStateChanged;
         public event Action OnGameStarted;
@@ -38,7 +40,6 @@ namespace CardMatch.Managers
             _boardManager = boardManager;
             _scoreManager = scoreManager;
             _progressionManager = progressionManager;
-            //_sceneManager = sceneManager;
         }
         [Inject]
         public void Initialize()
@@ -54,7 +55,6 @@ namespace CardMatch.Managers
         
             Debug.Log("[GameManager] Initialization complete");
         }
-
         public void Dispose()
         {
             _sceneManager.OnSceneLoadCompleted -= OnGameSceneLoaded;
@@ -63,7 +63,12 @@ namespace CardMatch.Managers
 
         private void OnGameSceneLoaded()
         {
-            Debug.Log($"[GameManager] OnGameSceneLoaded called");
+            if (_sceneManager.CurrentScene.Equals(Constants.MENU_SCENE))
+            {
+                return;
+            }
+
+            Debug.Log($"[GameManager] OnGameSceneLoaded called: {_sceneManager.CurrentScene}");
             Debug.Log($"[GameManager] Selected Difficulty: {_sceneManager.SelectedDifficulty}");
             Debug.Log($"[GameManager] Selected Level: {_sceneManager.SelectedLevel}");
             // Check if we're loading into GameScene with a level selected

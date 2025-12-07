@@ -1,5 +1,6 @@
 namespace CardMatch.Core.Enums
 {
+    [System.Serializable]
     public enum UnlockableFeature
     {
         None,

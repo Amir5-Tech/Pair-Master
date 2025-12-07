@@ -26,6 +26,7 @@ namespace CardMatch.Services
             _scoreManager = scoreManager;
             _config = config;
             _selectedCards = new List<ICardController>();
+            OnMatchValidated = null;
         }
 
         public void SetCurrentDifficulty(Difficulty difficulty)

@@ -1,3 +1,4 @@
+using System;
 using CardMatch.Core.Enums;
 using CardMatch.Interfaces;
 using CardMatch.Models;
@@ -39,6 +40,11 @@ namespace CardMatch.Controllers
             }
             
             ShowMainMenu();
+           
+        }
+
+        private void OnEnable()
+        {
             DisplayPlayerStats();
         }
 

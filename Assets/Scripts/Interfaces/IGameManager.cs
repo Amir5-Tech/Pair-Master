@@ -1,10 +1,11 @@
 using System;
 using CardMatch.Core.Enums;
 using CardMatch.Models;
+using Zenject;
 
 namespace CardMatch.Interfaces
 {
-    public interface IGameManager
+    public interface IGameManager: IInitializable, IDisposable
     {
         event Action<GameState> OnGameStateChanged;
         event Action OnGameStarted;

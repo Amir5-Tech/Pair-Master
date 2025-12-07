@@ -6,6 +6,7 @@ using CardMatch.Core.Enums;
 using CardMatch.Interfaces;
 using CardMatch.Models;
 using Interfaces;
+using UnityEngine;
 using Zenject;
 
 namespace CardMatch.Managers
@@ -124,6 +125,7 @@ namespace CardMatch.Managers
 
         public void CompleteLevel(Difficulty difficulty, int levelNumber, int finalScore)
         {
+    
             int stars = CalculateStars(difficulty, levelNumber, finalScore);
             _progress?.CompleteLevel(difficulty, levelNumber, finalScore, stars);
 
@@ -131,6 +133,16 @@ namespace CardMatch.Managers
             if (level != null && level.unlockedFeature != UnlockableFeature.None)
             {
                 UnlockFeature(level.unlockedFeature);
+            }
+            
+            int nextLevelNumber = levelNumber + 1;
+            if (nextLevelNumber <= Constants.LEVELS_PER_DIFFICULTY)
+            {
+                var nextLevel = GetLevel(difficulty, nextLevelNumber);
+                if (nextLevel != null)
+                {
+                    nextLevel.isLocked = false;
+                }
             }
 
             OnLevelCompleted?.Invoke(difficulty, levelNumber);

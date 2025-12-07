@@ -7,6 +7,12 @@ namespace CardMatch.Core.SO
     [CreateAssetMenu(fileName = "GameConfig", menuName = "CardMatch/Game Config", order = 0)]
     public class GameConfig : ScriptableObject
     {
+        [Header("Card Preview")]
+        public bool enablePreview = true;
+        public float previewDelay = 0.3f; 
+        public float previewDuration = 2.0f; 
+        public float previewFlipDuration = 0.4f;
+        
         [Header("Difficulty Settings")]
         [SerializeField] private DifficultySettings easySettings = new();
         [SerializeField] private DifficultySettings mediumSettings = new();

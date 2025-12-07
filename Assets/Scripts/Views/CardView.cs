@@ -2,6 +2,7 @@
 using System;
 using CardMatch.Interfaces;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace CardMatch.Views
 {
@@ -66,14 +67,27 @@ namespace CardMatch.Views
         {
             Destroy(gameObject);
         }
-
+        
 
         private void OnMouseDown()
         {
+            if (IsPointerOverUI())
+            {
+                return;
+            }
             if (_isInteractable)
             {
                 OnClicked?.Invoke(this);
             }
+        }
+        private bool IsPointerOverUI()
+        {
+#if UNITY_ANDROID || UNITY_IOS
+        if (Input.touchCount > 0)
+            return EventSystem.current.IsPointerOverGameObject(Input.GetTouch(0).fingerId);
+#endif
+
+            return EventSystem.current.IsPointerOverGameObject();
         }
 
        

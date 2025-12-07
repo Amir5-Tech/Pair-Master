@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using CardMatch.Core.Enums;
+using UnityEngine;
 
 namespace CardMatch.Models
 {
@@ -14,14 +15,17 @@ namespace CardMatch.Models
             { Difficulty.Hard, new DifficultyProgress() }
         };
         private List<UnlockableFeature> _unlockedFeatures = new();
-        private int _totalGamesPlayed = 0;
         private int _totalScore = 0;
 
         public List<UnlockableFeature> UnlockedFeatures => _unlockedFeatures;
 
         public Dictionary<Difficulty, DifficultyProgress> ProgressByDifficulty => _progressByDifficulty;
 
-        public int TotalScore => _totalScore;
+        public int TotalScore
+        {
+            get => _totalScore;
+             set => _totalScore = value;
+        }
 
         public int GetCompletedLevels(Difficulty difficulty)
         {
@@ -30,7 +34,10 @@ namespace CardMatch.Models
 
         public bool IsLevelUnlocked(Difficulty difficulty, int levelNumber)
         {
-            if (levelNumber == 1) return true;
+            if (levelNumber == 1)
+            {
+                return true;
+            }
             
             DifficultyProgress progress = _progressByDifficulty[difficulty];
             return progress.completedLevels.Contains(levelNumber - 1);
@@ -52,8 +59,6 @@ namespace CardMatch.Models
                 progress.levelScores[levelKey] = score;
                 progress.levelStars[levelKey] = stars;
             }
-
-            _totalGamesPlayed++;
             _totalScore = TotalScore + score;
         }
 

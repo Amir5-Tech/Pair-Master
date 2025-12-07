@@ -15,13 +15,16 @@ namespace CardMatch.Managers
 
         private Difficulty _selectedDifficulty;
         private int _selectedLevel;
-
+        private string _currentScene;
         public Difficulty SelectedDifficulty => _selectedDifficulty;
         public int SelectedLevel => _selectedLevel;
+        
+        public string CurrentScene { get =>  _currentScene; }
         [Inject]
         public void Initialize()
         {
             SceneManager.sceneLoaded += OnSceneLoaded;
+            _currentScene =  Constants.MENU_SCENE;
         }
 
         public void LoadMenuScene()
@@ -32,12 +35,7 @@ namespace CardMatch.Managers
             _selectedDifficulty = default;
             _selectedLevel = 0;
             OnSceneLoadStarted?.Invoke();
-
-            if (SceneManager.GetSceneByName(Constants.GAME_SCENE).isLoaded)
-            {
-                Debug.Log("[SceneTransition] Unloading GameScene");
-                SceneManager.UnloadSceneAsync(Constants.GAME_SCENE);
-            }
+            
 
             SceneManager.LoadScene(Constants.MENU_SCENE, LoadSceneMode.Single);
         }
@@ -46,7 +44,6 @@ namespace CardMatch.Managers
         {
             Debug.Log($"[SceneTransition] LoadGameScene called: {difficulty} - Level {levelNumber}");
             
-            // SET VALUES FIRST - BEFORE loading scene
             _selectedDifficulty = difficulty;
             _selectedLevel = levelNumber;
             Debug.Log($"[SceneTransition] Values set - Difficulty: {_selectedDifficulty}, Level: {_selectedLevel}");
@@ -55,33 +52,17 @@ namespace CardMatch.Managers
             
             // Now load the scene
             Debug.Log($"[SceneTransition] Loading scene: {Constants.GAME_SCENE}");
-            SceneManager.LoadSceneAsync(Constants.GAME_SCENE, LoadSceneMode.Single);
+            SceneManager.LoadScene(Constants.GAME_SCENE, LoadSceneMode.Single);
         }
 
-        public void UnloadGameScene()
-        {
-            Debug.Log("[SceneTransition] UnloadGameScene called");
-            
-            if (SceneManager.GetSceneByName(Constants.GAME_SCENE).isLoaded)
-            {
-                _selectedDifficulty = default;
-                _selectedLevel = 0;
-                SceneManager.UnloadSceneAsync(Constants.GAME_SCENE);
-            }
-        }
+       
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             Debug.Log($"[SceneTransition] OnSceneLoaded: {scene.name}, Mode: {mode}");
             Debug.Log($"[SceneTransition] Current values - Difficulty: {_selectedDifficulty}, Level: {_selectedLevel}");
-            
+            _currentScene = scene.name;
             OnSceneLoadCompleted?.Invoke();
-
-            if (scene.name == Constants.GAME_SCENE)
-            {
-                Debug.Log("[SceneTransition] Setting GameScene as active");
-                SceneManager.SetActiveScene(scene);
-            }
         }
     }
 }

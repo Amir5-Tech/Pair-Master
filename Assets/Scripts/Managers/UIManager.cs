@@ -99,14 +99,30 @@ namespace CardMatch.Managers
 
         public void UpdateTimer(float timeRemaining)
         {
-            if (timerText != null)
+            if (timerText == null) return;
+
+            if (timeRemaining < 0)
+            {
+                // No time limit
+                timerText.text = "Time: ∞";
+                timerText.color = Color.white;
+            }
+            else
             {
                 int seconds = Mathf.CeilToInt(timeRemaining);
                 timerText.text = $"Time: {seconds}s";
-
+                
                 if (seconds <= 10)
                 {
                     timerText.color = Color.red;
+                }
+                else if (seconds <= 30)
+                {
+                    timerText.color = Color.yellow;
+                }
+                else
+                {
+                    timerText.color = Color.white;
                 }
             }
         }

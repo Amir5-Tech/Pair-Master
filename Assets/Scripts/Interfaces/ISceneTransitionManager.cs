@@ -11,7 +11,7 @@ namespace CardMatch.Interfaces
         int SelectedLevel { get; }
         void LoadMenuScene();
         void LoadGameScene(Difficulty difficulty, int levelNumber);
-        void UnloadGameScene();
+        string CurrentScene { get; }
         
     }
 }
