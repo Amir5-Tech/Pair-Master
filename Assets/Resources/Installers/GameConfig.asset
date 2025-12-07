@@ -36,5 +36,5 @@ MonoBehaviour:
     timeLimit: 60
   flipDuration: 0.3
   matchDelay: 0.5
-  baseMatchScore: 10
-  comboMultiplier: 5
+  baseMatchScore: 100
+  comboMultiplier: 50

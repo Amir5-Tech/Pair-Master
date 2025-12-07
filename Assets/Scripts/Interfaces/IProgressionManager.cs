@@ -14,5 +14,6 @@ namespace CardMatch.Interfaces
         List<LevelData> GetLevelsForDifficulty(Difficulty difficulty);
         void CompleteLevel(Difficulty difficulty, int levelNumber, int finalScore);
         int GetTotalCompletedLevels();
+        void ForceUpdateProgress();
     }
 }
