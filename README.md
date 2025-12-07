@@ -93,8 +93,7 @@ Assets/
 │   ├── MenuScene.unity      # Main menu & level selection
 │   └── GameScene.unity      # Gameplay scene
 ├── Prefabs/                 # Reusable game objects
-├── Resources/               # Config assets & installers
-└── Addressables/            # Audio assets
+└── Resources/               # Config assets & installers
 ```
 
 ---
