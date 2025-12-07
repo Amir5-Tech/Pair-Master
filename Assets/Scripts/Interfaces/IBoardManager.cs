@@ -11,5 +11,7 @@ namespace CardMatch.Interfaces
         void Initialize(CameraController cameraController);
         void GenerateBoard(LevelData levelData);
         void ClearBoard();
+        void LockBoard();
+       
     }
 }

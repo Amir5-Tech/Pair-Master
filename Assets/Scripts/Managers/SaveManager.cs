@@ -1,6 +1,7 @@
 using CardMatch.Core;
 using CardMatch.Models;
 using Interfaces;
+using Newtonsoft.Json;
 using UnityEngine;
 
 namespace CardMatch.Managers
@@ -9,7 +10,7 @@ namespace CardMatch.Managers
     {
         public void SaveProgress(PlayerProgress progress)
         {
-            string json = JsonUtility.ToJson(progress, true);
+            string json = JsonConvert.SerializeObject(progress, Formatting.Indented);
             PlayerPrefs.SetString(Constants.SAVE_KEY_PROGRESS, json);
             PlayerPrefs.Save();
         }
@@ -22,7 +23,7 @@ namespace CardMatch.Managers
             }
 
             string json = PlayerPrefs.GetString(Constants.SAVE_KEY_PROGRESS);
-            return JsonUtility.FromJson<PlayerProgress>(json);
+            return JsonConvert.DeserializeObject<PlayerProgress>(json);
         }
 
         public void DeleteProgress()

@@ -23,6 +23,10 @@ namespace CardMatch.Controllers
         [Header("Victory Buttons")]
         [SerializeField] private Button nextLevelButton;
         [SerializeField] private Button victoryMenuButton;
+        
+        [Header("Game Over Buttons")] 
+        [SerializeField] private Button gameOverRestartButton;
+        [SerializeField] private Button gameOverMenuButton;
 
         private IGameManager _gameManager;
         private IScoreManager _scoreManager;
@@ -31,6 +35,12 @@ namespace CardMatch.Controllers
 
         private float _currentTime;
         private bool _isTimerActive;
+
+        public bool IsTimerActive
+        {
+            get => _isTimerActive;
+            set =>_isTimerActive = value;
+        }
 
         [Inject]
         public void Construct(
@@ -45,35 +55,50 @@ namespace CardMatch.Controllers
             _progressionManager = progressionManager;
         }
 
-        private void Start()
+        private void Awake()
         {
             InitializeBoardManager();
             SetupEventListeners();
             SetupButtonListeners();
+            
         }
 
         private void Update()
         {
-            if (!_isTimerActive || _gameManager.CurrentLevel is not { timeLimit: 0.0f })
+            if (!_isTimerActive || _gameManager.CurrentLevel == null)
             {
                 return;
             }
-            _currentTime += Time.deltaTime;
-            float remaining = _gameManager.CurrentLevel.timeLimit - _currentTime;
-                    
-            if (remaining > 0)
+
+            // Check if this level has a time limit enabled
+            var currentLevel = _gameManager.CurrentLevel;
+    
+            if (currentLevel.timeLimit > 0)
             {
-                uiManager.UpdateTimer(remaining);
+                _currentTime += Time.deltaTime;
+                float remaining = currentLevel.timeLimit - _currentTime;
+                
+                if (remaining > 0)
+                {
+                    uiManager.UpdateTimer(remaining);
+                }
+                else
+                {
+                
+                    _isTimerActive = false;
+                    _gameManager.EndGame();
+                    
+                }
             }
             else
             {
-                _isTimerActive = false;
-                _gameManager.EndGame();
+                uiManager.UpdateTimer(-1);
             }
         }
 
         private void OnDestroy()
         {
+            _gameManager.Dispose();
             RemoveEventListeners();
             RemoveButtonListeners();
         }
@@ -115,22 +140,45 @@ namespace CardMatch.Controllers
         private void SetupButtonListeners()
         {
             if (pauseButton != null)
+            {
                 pauseButton.onClick.AddListener(() => _gameManager.PauseGame());
+            }
 
             if (resumeButton != null)
+            {
                 resumeButton.onClick.AddListener(() => _gameManager.ResumeGame());
+            }
 
             if (restartButton != null)
+            {
                 restartButton.onClick.AddListener(() => _gameManager.RestartLevel());
+            }
 
             if (pauseMenuButton != null)
+            {
                 pauseMenuButton.onClick.AddListener(() => _gameManager.ReturnToMenu());
+            }
 
             if (nextLevelButton != null)
+            {
                 nextLevelButton.onClick.AddListener(LoadNextLevel);
+            }
 
             if (victoryMenuButton != null)
+            {
                 victoryMenuButton.onClick.AddListener(() => _gameManager.ReturnToMenu());
+            }
+
+            if (gameOverRestartButton != null)
+            {
+                gameOverRestartButton.onClick.AddListener(() => _gameManager.RestartLevel());
+            }
+
+            if (gameOverMenuButton != null)
+            {
+                gameOverMenuButton.onClick.AddListener(() => _gameManager.ReturnToMenu());
+            }
+
         }
 
         private void RemoveButtonListeners()
@@ -138,10 +186,13 @@ namespace CardMatch.Controllers
             if (pauseButton != null) pauseButton.onClick.RemoveAllListeners();
             if (resumeButton != null) resumeButton.onClick.RemoveAllListeners();
             if (restartButton != null) restartButton.onClick.RemoveAllListeners();
-            if (pauseMenuButton != null) pauseMenuButton.onClick.RemoveAllListeners();
             if (nextLevelButton != null) nextLevelButton.onClick.RemoveAllListeners();
+            if (pauseMenuButton != null) pauseMenuButton.onClick.RemoveAllListeners();
             if (victoryMenuButton != null) victoryMenuButton.onClick.RemoveAllListeners();
+            if (gameOverMenuButton != null) gameOverMenuButton.onClick.RemoveAllListeners();
+            if (gameOverRestartButton != null) gameOverRestartButton.onClick.RemoveAllListeners();
         }
+
 
         private void HandleGameStateChanged(GameState state)
         {
@@ -150,12 +201,12 @@ namespace CardMatch.Controllers
             switch (state)
             {
                 case GameState.Playing:
-                    _isTimerActive = true;
+                    IsTimerActive = true;
                     break;
                 case GameState.Paused:
                 case GameState.Victory:
                 case GameState.GameOver:
-                    _isTimerActive = false;
+                    IsTimerActive = false;
                     break;
             }
         }
@@ -163,7 +214,7 @@ namespace CardMatch.Controllers
         private void HandleGameStarted()
         {
             _currentTime = 0f;
-            _isTimerActive = true;
+            IsTimerActive = true;
 
             if (_gameManager.CurrentLevel != null)
             {
@@ -173,7 +224,7 @@ namespace CardMatch.Controllers
 
         private void HandleLevelVictory(int score, int stars)
         {
-            _isTimerActive = false;
+            IsTimerActive = false;
             uiManager.ShowVictory(score, stars);
         }
 
@@ -188,7 +239,7 @@ namespace CardMatch.Controllers
             {
                 var nextLevelData = _progressionManager.GetLevel(currentLevel.difficulty, nextLevel);
                 
-                if (nextLevelData != null && !nextLevelData.isLocked)
+                if (nextLevelData is { isLocked: false })
                 {
                     _gameManager.StartLevel(currentLevel.difficulty, nextLevel);
                 }

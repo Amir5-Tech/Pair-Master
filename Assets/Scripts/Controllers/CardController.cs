@@ -1,8 +1,8 @@
 using System;
+using System.Threading;
 using CardMatch.Core.SO;
 using CardMatch.Interfaces;
 using CardMatch.Models;
-using CardMatch.Views;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using UnityEngine;
@@ -12,7 +12,6 @@ namespace CardMatch.Controllers
     public class CardController:ICardController
     {
         public event Action<ICardController> OnCardClicked;
-
         private readonly Card _model;
         private readonly ICardView _view;
         
@@ -20,7 +19,8 @@ namespace CardMatch.Controllers
 
         private bool _isFlipping;
         private bool _isLocked;
-
+        private bool _isDisposed;
+        private CancellationTokenSource _disposeCts;
         #region ICardController Properties
 
         public Card Model => _model;
@@ -41,7 +41,7 @@ namespace CardMatch.Controllers
             _model = model ?? throw new ArgumentNullException(nameof(model));
             _view = view ?? throw new ArgumentNullException(nameof(view));
             _config = config ?? throw new ArgumentNullException(nameof(config));
-
+            _disposeCts = new CancellationTokenSource();
             Initialize();
         }
 
@@ -86,36 +86,47 @@ namespace CardMatch.Controllers
 
         public async UniTask FlipAsync(bool showFront)
         {
-            if (_isFlipping)
+            if (_isDisposed || _isFlipping)
             {
-                Debug.LogWarning($"[CardController] Card {_model.Id} is already flipping");
                 return;
             }
 
             _isFlipping = true;
             _model.IsFlipped = showFront;
             float flipDuration = _config.FlipDuration;
-            Transform cardTransform = _view.Transform;
-
+           
             try
             {
-                // Rotate to 90 degrees (perpendicular - hide sprite)
+                Transform cardTransform = _view.Transform;
+                if (cardTransform == null)
+                {
+                    _isFlipping = false;
+                    return;
+                }
+
+                
+                cardTransform.DOKill(complete: false);
                 await cardTransform.DORotate(new Vector3(0, 90, 0), flipDuration / 2)
                     .SetEase(Ease.InOutQuad)
-                    .AsyncWaitForCompletion();
-
+                    .SetLink(cardTransform.gameObject)
+                    .WithCancellation(_disposeCts.Token);
+                if (_isDisposed || cardTransform == null)
+                {
+                    return;
+                }
                 // Switch sprite at 90 degrees
                 if (showFront)
-                    _view.ShowFront();
+                {  _view.ShowFront();}
                 else
-                    _view.ShowBack();
+                { _view.ShowBack();}
 
                 // Rotate to final position
                 await cardTransform.DORotate(new Vector3(0, showFront ? 180 : 0, 0), flipDuration / 2)
                     .SetEase(Ease.InOutQuad)
-                    .AsyncWaitForCompletion();
+                    .SetLink(cardTransform.gameObject)
+                    .WithCancellation(_disposeCts.Token);
 
-               
+
             }
             catch (Exception ex)
             {
@@ -129,17 +140,28 @@ namespace CardMatch.Controllers
 
         public void SetMatched()
         {
+            if (_isDisposed)
+            {
+                return;
+            }
             _model.IsMatched = true;
             _isLocked = true;
             _view.SetInteractable(false);
-
-            // Optional: Match animation
+            
             Transform cardTransform = _view.Transform;
             if (cardTransform != null)
             {
+                _view.Transform.DOKill();
                 cardTransform.DOScale(cardTransform.localScale * 1.15f, 0.2f)
                     .SetLoops(2, LoopType.Yoyo)
-                    .SetEase(Ease.OutQuad);
+                    .SetEase(Ease.OutQuad)
+                    .SetLink(cardTransform.gameObject)
+                    .OnKill(() => {
+                        if (_view?.Transform != null)
+                        {
+                            _view.Transform.localScale = Vector3.one;
+                        }
+                    });
             }
 
             Debug.Log($"[CardController] Card {_model.Id} marked as matched");
@@ -176,16 +198,22 @@ namespace CardMatch.Controllers
 
         public void Dispose()
         {
-            // Unsubscribe from view events
+            if (_isDisposed)
+            {
+                return;
+            }
+            _disposeCts?.Cancel();
+            _disposeCts?.Dispose();
+            _isDisposed = true;
             if (_view != null)
             {
                 _view.OnClicked -= HandleViewClicked;
             }
 
-            // Kill any active tweens
-            if (_view?.Transform != null)
+            
+            if (_view != null && _view.Transform != null)
             {
-                _view.Transform.DOKill();
+                _view?.Destroy();
             }
 
             Debug.Log($"[CardController] Disposed card {_model.Id}");

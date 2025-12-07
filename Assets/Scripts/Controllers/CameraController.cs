@@ -1,80 +1,89 @@
+using System;
+using System.Threading;
 using UnityEngine;
+using Cysharp.Threading.Tasks;
 
 namespace CardMatch.Controllers
 {
     public class CameraController : MonoBehaviour
     {
-      [Header("Camera Settings")]
+        [Header("Camera Settings")]
         [SerializeField] private Camera _gameCamera;
         [SerializeField] private float _paddingPercent = 0.1f;
-        
-        private float _baseOrthographicSize = 6f;
-        private float _currentAspectRatio;
 
-        private void Start()
+        private const float BaseOrthoSize = 6f;
+
+        private float _currentAspectRatio;
+        private int _cachedWidth;
+        private int _cachedHeight;
+
+        private void Awake()
         {
             if (_gameCamera == null)
+            {
                 _gameCamera = Camera.main;
-                
+            }
+            CacheScreen();
             UpdateCameraForScreen();
         }
 
-        private void Update()
+        private void Start()
         {
-            float newAspect = (float)Screen.width / Screen.height;
-            if (Mathf.Abs(newAspect - _currentAspectRatio) > 0.01f)
+             MonitorScreenChangesAsync(this.GetCancellationTokenOnDestroy()).Forget();
+        }
+
+        private async UniTask MonitorScreenChangesAsync(CancellationToken token)
+        {
+            while (!token.IsCancellationRequested)
             {
-                _currentAspectRatio = newAspect;
-                UpdateCameraForScreen();
+                if (_cachedWidth != Screen.width || _cachedHeight != Screen.height)
+                {
+                    CacheScreen();
+                    UpdateCameraForScreen();
+                }
+                await UniTask.Delay(200, cancellationToken: token);
             }
+        }
+
+        private void CacheScreen()
+        {
+            _cachedWidth = Screen.width;
+            _cachedHeight = Screen.height;
+            _currentAspectRatio = (float)_cachedWidth / _cachedHeight;
         }
 
         public void AdjustCameraForBoard(int rows, int columns, Vector2 cardSize, Vector2 spacing)
         {
-            float boardWidth = (columns * cardSize.x) + ((columns - 1) * spacing.x);
-            float boardHeight = (rows * cardSize.y) + ((rows - 1) * spacing.y);
+            float boardWidth = columns * (cardSize.x + spacing.x) - spacing.x;
+            float boardHeight = rows * (cardSize.y + spacing.y) - spacing.y;
 
-            boardWidth *= (1f + _paddingPercent);
-            boardHeight *= (1f + _paddingPercent);
+            boardWidth *= 1f + _paddingPercent;
+            boardHeight *= 1f + _paddingPercent;
 
-            float aspectRatio = (float)Screen.width / Screen.height;
-
-            float heightSize = boardHeight / 2f;
-            float widthSize = (boardWidth / 2f) / aspectRatio;
+            float heightSize = boardHeight * 0.5f;
+            float widthSize = (boardWidth * 0.5f) / _currentAspectRatio;
 
             float requiredSize = Mathf.Max(heightSize, widthSize);
 
             _gameCamera.orthographicSize = requiredSize;
-            
-            Debug.Log($"[Camera] Adjusted for {rows}x{columns} | Size: {requiredSize:F2} | Aspect: {aspectRatio:F2}");
+
+            Debug.Log($"[Camera] Board {rows}x{columns}, Size={requiredSize:F2}, Aspect={_currentAspectRatio:F2}");
         }
 
         private void UpdateCameraForScreen()
         {
-            _currentAspectRatio = (float)Screen.width / Screen.height;
-            
             if (_currentAspectRatio < 0.6f)
             {
-                _gameCamera.orthographicSize = _baseOrthographicSize * 1.2f;
+                _gameCamera.orthographicSize = BaseOrthoSize * 1.2f;
             }
             else if (_currentAspectRatio > 2.0f)
             {
-                _gameCamera.orthographicSize = _baseOrthographicSize * 0.8f;
+                _gameCamera.orthographicSize = BaseOrthoSize * 0.8f;
             }
             else
             {
-                _gameCamera.orthographicSize = _baseOrthographicSize;
+                _gameCamera.orthographicSize = BaseOrthoSize;
             }
-        }
-
-        public bool IsPortrait()
-        {
-            return Screen.height > Screen.width;
-        }
-
-        public bool IsLandscape()
-        {
-            return Screen.width > Screen.height;
         }
     }
 }

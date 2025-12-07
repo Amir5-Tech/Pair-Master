@@ -1,15 +1,17 @@
 using System;
+using CardMatch.Core;
 using CardMatch.Core.Enums;
 using CardMatch.Interfaces;
 using CardMatch.Models;
 using Interfaces;
+using Unity.Burst.CompilerServices;
 using UnityEngine;
 using Zenject;
 
 
 namespace CardMatch.Managers
 {
-    public class GameManager: IGameManager, IInitializable, IDisposable
+    public class GameManager: IGameManager
     {
         public event Action<GameState> OnGameStateChanged;
         public event Action OnGameStarted;
@@ -20,7 +22,7 @@ namespace CardMatch.Managers
         private readonly IBoardManager _boardManager;
         private readonly IScoreManager _scoreManager;
         private readonly IProgressionManager _progressionManager;
-        private readonly ISceneTransitionManager _sceneManager;
+       [Inject] private readonly ISceneTransitionManager _sceneManager;
 
         private LevelData _currentLevel;
         private float _levelStartTime;
@@ -29,26 +31,30 @@ namespace CardMatch.Managers
 
         public GameState CurrentState => _currentState;
         public LevelData CurrentLevel => _currentLevel;
-
+        [Inject]
         public GameManager(
             IBoardManager boardManager,
             IScoreManager scoreManager,
-            IProgressionManager progressionManager,
-            ISceneTransitionManager sceneManager)
+            IProgressionManager progressionManager)
         {
             _boardManager = boardManager;
             _scoreManager = scoreManager;
             _progressionManager = progressionManager;
-            _sceneManager = sceneManager;
         }
-
+        [Inject]
         public void Initialize()
         {
+            Debug.Log("[GameManager] Initializing...");
             ChangeState(GameState.Idle);
+        
+            // Subscribe to scene load event
             _sceneManager.OnSceneLoadCompleted += OnGameSceneLoaded;
+        
+            // Subscribe to board events
             _boardManager.OnMatchFound += OnMatchFound;
+        
+            Debug.Log("[GameManager] Initialization complete");
         }
-
         public void Dispose()
         {
             _sceneManager.OnSceneLoadCompleted -= OnGameSceneLoaded;
@@ -57,31 +63,60 @@ namespace CardMatch.Managers
 
         private void OnGameSceneLoaded()
         {
-            if (_sceneManager.SelectedDifficulty != default)
+            if (_sceneManager.CurrentScene.Equals(Constants.MENU_SCENE))
             {
+                return;
+            }
+
+            Debug.Log($"[GameManager] OnGameSceneLoaded called: {_sceneManager.CurrentScene}");
+            Debug.Log($"[GameManager] Selected Difficulty: {_sceneManager.SelectedDifficulty}");
+            Debug.Log($"[GameManager] Selected Level: {_sceneManager.SelectedLevel}");
+            // Check if we're loading into GameScene with a level selected
+            if (_sceneManager.SelectedLevel > 0)
+            {
+                Debug.Log($"[GameManager] Auto-starting: {_sceneManager.SelectedDifficulty} - Level {_sceneManager.SelectedLevel}");
                 StartLevel(_sceneManager.SelectedDifficulty, _sceneManager.SelectedLevel);
+            }
+            else
+            {
+                Debug.LogWarning("[GameManager] No level selected - game won't start automatically");
             }
         }
 
+
         public void StartLevel(Difficulty difficulty, int levelNumber)
         {
+            Debug.Log($"[GameManager] StartLevel called: {difficulty} - Level {levelNumber}");
+        
             _currentLevel = _progressionManager.GetLevel(difficulty, levelNumber);
 
-            if (_currentLevel == null || _currentLevel.isLocked)
+            if (_currentLevel == null)
             {
-                Debug.LogError($"[GameManager] Level {difficulty}-{levelNumber} not available");
+                Debug.LogError($"[GameManager] Level not found: {difficulty} - {levelNumber}");
                 return;
             }
+        
+            if (_currentLevel.isLocked)
+            {
+                Debug.LogError($"[GameManager] Level is locked: {difficulty} - {levelNumber}");
+                return;
+            }
+
+            Debug.Log($"[GameManager] Level loaded: {_currentLevel.GetLevelTitle()}");
+            Debug.Log($"[GameManager] Board size: {_currentLevel.rows}x{_currentLevel.columns}");
 
             _scoreManager.ResetScore();
             _matchesFound = 0;
             _totalMatches = _currentLevel.GetTotalCards() / 2;
             _levelStartTime = Time.time;
 
+            Debug.Log($"[GameManager] Generating board with {_totalMatches} pairs...");
             _boardManager.GenerateBoard(_currentLevel);
 
             ChangeState(GameState.Playing);
             OnGameStarted?.Invoke();
+        
+            Debug.Log("[GameManager] Level started successfully!");
         }
 
         private void OnMatchFound()
@@ -151,6 +186,7 @@ namespace CardMatch.Managers
         public void EndGame()
         {
             ChangeState(GameState.GameOver);
+            _boardManager.LockBoard();
             OnGameEnded?.Invoke();
         }
 

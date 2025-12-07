@@ -9,6 +9,8 @@ namespace CardMatch.Services
 {
     public class BoardGenerator: IBoardGenerator
     {
+        private Sprite _backSprite;
+        private Sprite[] _frontSprites;
         public BoardData GenerateFromLevel(LevelData levelData)
         {
             int totalCards = levelData.rows * levelData.columns;
@@ -52,12 +54,24 @@ namespace CardMatch.Services
 
         private Sprite LoadBackSprite()
         {
-            return Resources.Load<Sprite>("Sprites/CardBack");
+            if (_backSprite == null)
+            {
+                _backSprite = Resources.Load<Sprite>("Sprites/CardBack");
+            }
+            return _backSprite;
         }
 
         private Sprite LoadFrontSprite(int index)
         {
-            return Resources.Load<Sprite>($"Sprites/Card_{index}");
+            if (_frontSprites == null || _frontSprites.Length == 0)
+            {
+                _frontSprites =  Resources.LoadAll<Sprite>($"Sprites/Card");
+            }
+            if (_frontSprites.Length > index && index >= 0)
+            {
+                return _frontSprites[index];
+            }
+            return null;
         }
     }
 }

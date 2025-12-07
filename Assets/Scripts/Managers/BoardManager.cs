@@ -1,54 +1,62 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using CardMatch.Controllers;
+using CardMatch.Core.SO;
 using CardMatch.Interfaces;
 using CardMatch.Models;
+using Cysharp.Threading.Tasks;
 using Interfaces;
 using UnityEngine;
+using Zenject;
 
 namespace CardMatch.Managers
 {
-    public class BoardManager: IBoardManager
+    public class BoardManager: IBoardManager, IDisposable
     {
-        public event Action OnMatchFound;
-        public event Action OnMismatch;
+        public event Action OnMatchFound = delegate { };
+        public event Action OnMismatch = delegate { };
 
         private readonly IBoardGenerator _boardGenerator;
         private readonly IMatchValidator _matchValidator;
         private readonly ICardFactory _cardFactory;
+        private readonly GameConfig _config;
 
         private List<ICardController> _activeCards;
-        private Transform _boardParent;
-        private CameraController _cameraController;
+        private Transform _boardParent = null!;
+        private CameraController _cameraController = null!;
 
-        private Vector2 _baseCardSize = new Vector2(1.2f, 1.6f);
-        private Vector2 _cardSpacing = new Vector2(0.15f, 0.15f);
-
+        private readonly Vector2 _baseCardSize = new Vector2(1.2f, 1.6f);
+        private readonly Vector2 _cardSpacing = new Vector2(0.15f, 0.15f);
+        private CancellationTokenSource? _previewCancellation = null; 
         public BoardManager(
             IBoardGenerator boardGenerator,
             IMatchValidator matchValidator,
-            ICardFactory cardFactory)
+            ICardFactory cardFactory,
+            GameConfig config)
         {
             _boardGenerator = boardGenerator;
             _matchValidator = matchValidator;
             _cardFactory = cardFactory;
             _activeCards = new List<ICardController>();
+            _config = config;
+            OnMatchFound = null!;
+            OnMismatch = null!;
         }
-
         public void Initialize(CameraController cameraController)
         {
             _cameraController = cameraController;
-
-            if (_boardParent == null)
-            {
-                _boardParent = new GameObject("Board").transform;
-            }
+            _matchValidator.OnMatchValidated += HandleMatchResult;
         }
 
         public void GenerateBoard(LevelData levelData)
         {
             ClearBoard();
-
+            if (_boardParent == null)
+            {
+                _boardParent = new GameObject("Board").transform;
+            }
             var boardData = _boardGenerator.GenerateFromLevel(levelData);
             Vector3 cardScale = CalculateResponsiveCardScale(boardData.rows, boardData.columns);
 
@@ -63,8 +71,100 @@ namespace CardMatch.Managers
                     _cardSpacing
                 );
             }
+            
+            StartPreviewAsync().Forget();
+        }
 
-            _matchValidator.OnMatchValidated += HandleMatchResult;
+        private async UniTaskVoid StartPreviewAsync()
+        {
+            if (!_config.enablePreview)
+            {
+                foreach (var card in _activeCards)
+                {
+                    card.Unlock();
+                }
+                return;
+            }
+            
+            _previewCancellation?.Cancel();
+            _previewCancellation?.Dispose();
+
+            _previewCancellation = new CancellationTokenSource();
+
+            try
+            {
+                Debug.Log("[BoardManager] Starting card preview...");
+
+                // Validate all cards before starting
+                if (_activeCards.Count == 0)
+                {
+                    Debug.LogWarning("[BoardManager] No cards to preview");
+                    return;
+                }
+                foreach (var card in _activeCards)
+                {
+                    if (card is { IsMatched: false })
+                    {
+                        card.Lock();
+                    }
+                }
+
+                
+                await UniTask.Delay(TimeSpan.FromSeconds(_config.previewDelay), cancellationToken: _previewCancellation.Token);
+
+                Debug.Log("[BoardManager] Flipping cards to front...");
+
+                // Flip to front (collect valid tasks only)
+                var flipToFrontTasks = new List<UniTask>();
+                foreach (var card in _activeCards)
+                {
+                    if (card != null && card.View != null && card.View.Transform != null)
+                    {
+                        flipToFrontTasks.Add(card.FlipAsync(true));
+                    }
+                }
+
+                if (flipToFrontTasks.Count > 0)
+                {
+                    await UniTask.WhenAll(flipToFrontTasks);
+                }
+                
+                await UniTask.Delay(TimeSpan.FromSeconds(_config.previewDuration), cancellationToken: _previewCancellation.Token);
+
+                Debug.Log("[BoardManager] Flipping cards back...");
+                var flipToBackTasks = new List<UniTask>();
+                foreach (var card in _activeCards)
+                {
+                    if (card != null && card.View != null && card.View.Transform != null)
+                    {
+                        flipToBackTasks.Add(card.FlipAsync(false));
+                    }
+                }
+
+                if (flipToBackTasks.Count > 0)
+                {
+                    await UniTask.WhenAll(flipToBackTasks);
+                }
+                await UniTask.Delay(TimeSpan.FromSeconds(_config.previewFlipDuration), cancellationToken: _previewCancellation.Token);
+
+                foreach (var card in _activeCards)
+                {
+                    if (card != null && !card.IsMatched)
+                    {
+                        card.Unlock();
+                    }
+                }
+
+                Debug.Log("[BoardManager] Preview complete!");
+            }
+            catch (OperationCanceledException)
+            {
+                Debug.Log("[BoardManager] Preview cancelled");
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[BoardManager] Preview error: {ex.Message} {ex.StackTrace}");
+            }
         }
 
         private void SpawnCards(BoardData boardData, Vector3 cardScale)
@@ -131,7 +231,15 @@ namespace CardMatch.Managers
 
         private async void OnCardClicked(ICardController card)
         {
-            await _matchValidator.ProcessCardSelection(card);
+            try
+            {
+                await _matchValidator.ProcessCardSelection(card);
+            }
+            catch (Exception e)
+            {
+               Debug.LogError($"[BoardManager] Card click error: {e.Message} {e.StackTrace}");
+            }
+            
         }
 
         private void HandleMatchResult(bool isMatch)
@@ -148,18 +256,53 @@ namespace CardMatch.Managers
 
         public void ClearBoard()
         {
+            // Cancel preview safely
+            _previewCancellation?.Cancel();
+            _previewCancellation?.Dispose();
+            _previewCancellation = null;
+
+            // Safely clear all active cards
             foreach (var card in _activeCards)
             {
-                card.OnCardClicked -= OnCardClicked;
-                card.Dispose();
-
-                if (card.View?.GameObject != null)
+                try
                 {
-                    UnityEngine.Object.Destroy(card.View.GameObject);
+                    if (card == null)
+                    {
+                        continue;
+                    }
+
+                   
+                    card.OnCardClicked -= OnCardClicked;
+                    
+                    if (card.View != null && card.View.GameObject != null)
+                    {
+                        UnityEngine.Object.Destroy(card.View.GameObject);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning($"[BoardManager] Error clearing card: {ex.Message}");
                 }
             }
             _activeCards.Clear();
+            if (_boardParent != null)
+            {
+                UnityEngine.Object.Destroy(_boardParent.gameObject);
+                _boardParent = null!;
+            }
         }
+
+        public void LockBoard()
+        {
+            foreach (var card in _activeCards)
+            {
+                if (card is { IsMatched: false })
+                {
+                    card.Lock();
+                }
+            }
+        }
+
 
         public void Dispose()
         {

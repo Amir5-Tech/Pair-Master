@@ -13,7 +13,11 @@ namespace CardMatch.Managers
         [Header("Panels")] [SerializeField] private RectTransform topPanel;
         [SerializeField] private RectTransform pausePanel;
         [SerializeField] private RectTransform victoryPanel;
+        [SerializeField] private RectTransform gameOverPanel; 
 
+        [Header("Game Over Panel")]
+        [SerializeField] private TextMeshProUGUI gameOverScoreText; 
+        
         [Header("Top Panel")] [SerializeField] private TextMeshProUGUI scoreText;
         [SerializeField] private TextMeshProUGUI comboText;
         [SerializeField] private TextMeshProUGUI timerText;
@@ -62,6 +66,20 @@ namespace CardMatch.Managers
             _isPortrait = isPortrait;
             AdjustLayoutForOrientation();
         }
+        public void ShowGameOverPanel()
+        {
+            if (gameOverPanel == null) return;
+
+            gameOverPanel.gameObject.SetActive(true);
+    
+            if (gameOverScoreText != null)
+            {
+                gameOverScoreText.text = scoreText.text;
+            }
+
+            AnimatePanelIn(gameOverPanel);
+            Debug.Log("[UIManager] Game Over panel shown");
+        }
 
         private void AdjustLayoutForOrientation()
         {
@@ -99,14 +117,30 @@ namespace CardMatch.Managers
 
         public void UpdateTimer(float timeRemaining)
         {
-            if (timerText != null)
+            if (timerText == null) return;
+
+            if (timeRemaining < 0)
+            {
+                // No time limit
+                timerText.text = "Time: ∞";
+                timerText.color = Color.white;
+            }
+            else
             {
                 int seconds = Mathf.CeilToInt(timeRemaining);
                 timerText.text = $"Time: {seconds}s";
-
+                
                 if (seconds <= 10)
                 {
                     timerText.color = Color.red;
+                }
+                else if (seconds <= 30)
+                {
+                    timerText.color = Color.yellow;
+                }
+                else
+                {
+                    timerText.color = Color.white;
                 }
             }
         }
@@ -130,7 +164,9 @@ namespace CardMatch.Managers
                     ShowPausePanel();
                     break;
                 case GameState.Victory:
-                    // Handled by ShowVictory
+                    break;
+                case GameState.GameOver: 
+                    ShowGameOverPanel();
                     break;
             }
         }
@@ -184,6 +220,7 @@ namespace CardMatch.Managers
         {
             if (pausePanel != null) pausePanel.gameObject.SetActive(false);
             if (victoryPanel != null) victoryPanel.gameObject.SetActive(false);
+            if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
         }
 
         private void AnimatePanelIn(RectTransform panel)
