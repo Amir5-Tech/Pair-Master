@@ -29,8 +29,7 @@ namespace CardMatch.Managers
         [Inject]
         public void Initialize()
         {
-            LoadProgress();
-            InitializeLevelDatabase();
+            ForceUpdateProgress();
         }
 
         private void InitializeLevelDatabase()
@@ -201,6 +200,12 @@ namespace CardMatch.Managers
                 total += kvp.Value.completedLevels.Count;
             }
             return total;
+        }
+
+        public void ForceUpdateProgress()
+        {
+            LoadProgress();
+            InitializeLevelDatabase();
         }
     }
 }

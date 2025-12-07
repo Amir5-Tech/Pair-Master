@@ -100,6 +100,7 @@ namespace CardMatch.Controllers
 
         private void DisplayPlayerStats()
         {
+            _progressionManager.ForceUpdateProgress();
             PlayerProgress progress = _progressionManager.Progress;
             int totalCompleted = _progressionManager.GetTotalCompletedLevels();
             
