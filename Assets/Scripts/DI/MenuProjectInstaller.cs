@@ -5,7 +5,7 @@ using Zenject;
 
 namespace CardMatch.DI
 {
-    public class MenuTest : MonoInstaller<MenuTest>
+    public class MenuProjectInstaller : MonoInstaller<MenuProjectInstaller>
     {
         public override void InstallBindings()
         {
